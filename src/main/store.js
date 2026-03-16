@@ -5,6 +5,7 @@ const store = new Store({
   projectName: 'todo-widget',
   defaults: {
     windowPosition: { x: 120, y: 120 },
+    windowSize: { width: 400, height: 280 },
     alwaysOnTop: true,
     openAtLogin: false,
     lastResetDate: '',

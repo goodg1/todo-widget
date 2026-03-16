@@ -22,21 +22,24 @@ function checkMidnightReset() {
 
 function createWidgetWindow() {
   const saved = store.get('windowPosition');
+  const savedSize = store.get('windowSize');
   const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
-  const x = Math.min(Math.max(0, saved.x), sw - 420);
-  const y = Math.min(Math.max(0, saved.y), sh - 300);
+  const x = Math.min(Math.max(0, saved.x), sw - savedSize.width);
+  const y = Math.min(Math.max(0, saved.y), sh - savedSize.height);
 
   widgetWin = new BrowserWindow({
     x,
     y,
-    width: 400,
-    height: 280,
+    width: savedSize.width,
+    height: savedSize.height,
+    minWidth: 280,
+    minHeight: 100,
     frame: false,
     transparent: true,
     hasShadow: false,
     skipTaskbar: true,
-    alwaysOnTop: store.get('alwaysOnTop'),
-    resizable: false,
+    alwaysOnTop: true,
+    resizable: true,
     maximizable: false,
     minimizable: false,
     webPreferences: {
@@ -57,6 +60,16 @@ function createWidgetWindow() {
       if (widgetWin && !widgetWin.isDestroyed()) {
         const [wx, wy] = widgetWin.getPosition();
         store.set('windowPosition', { x: wx, y: wy });
+      }
+    }, 300);
+  });
+
+  widgetWin.on('resize', () => {
+    clearTimeout(positionSaveTimer);
+    positionSaveTimer = setTimeout(() => {
+      if (widgetWin && !widgetWin.isDestroyed()) {
+        const [w, h] = widgetWin.getSize();
+        store.set('windowSize', { width: w, height: h });
       }
     }, 300);
   });
