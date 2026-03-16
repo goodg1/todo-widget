@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo Widget</title>
+  <link rel="stylesheet" href="widget.css" />
+</head>
+<body>
+  <div class="widget" id="widget">
+
+    <!-- Top bar: drag handle + title + controls -->
+    <div class="top-bar" id="dragHandle">
+      <span class="drag-dots">⠿</span>
+      <span class="widget-title">Today's Focus</span>
+      <div class="top-actions">
+        <button class="icon-btn" id="btnClose" title="Hide to tray">✕</button>
+      </div>
+    </div>
+
+    <!-- Task list -->
+    <ol class="task-list" id="taskList">
+      <!-- Populated by widget.js -->
+    </ol>
+
+  </div>
+  <script src="widget.js"></script>
+</body>
+</html>
