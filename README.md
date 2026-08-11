@@ -1,3 +1,21 @@
+> ## ⚠️ Superseded — this repo is archived
+>
+> Todo Widget has been rewritten as a native Windows app and now lives in
+> **[gkontext/desk-widgets](https://github.com/gkontext/desk-widgets)**, alongside
+> Quote Widget: one .NET 10 WPF solution, two single-file self-contained
+> executables, no Electron and no Chromium.
+>
+> The native app **imports this one's data** from `%APPDATA%\todo-widget\` on
+> first run — tasks with their priorities and done state, plus geometry, skin and
+> carry-over preference — so nothing here needs to be migrated by hand. It also
+> fixes the daily reset, which compared UTC dates here and so rolled the list
+> over at 05:30 rather than at your midnight.
+>
+> This repository is kept read-only for history. The last working Electron build
+> is tagged **`v1.0.0-electron`**.
+
+---
+
 # Todo Widget
 
 A minimal, frameless daily task widget for Windows. Lives in the system tray,
