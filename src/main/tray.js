@@ -12,7 +12,7 @@ function getTrayIcon() {
   );
 }
 
-function buildMenu(widgetWin, store, appRef) {
+function buildMenu(widgetWin, store, appRef, createSettingsWindow) {
   return Menu.buildFromTemplate([
     {
       label: 'Show Widget',
@@ -33,7 +33,7 @@ function buildMenu(widgetWin, store, appRef) {
           widgetWin.setAlwaysOnTop(true, item.checked ? 'floating' : 'normal');
           widgetWin.webContents.send('alwaysOnTop:changed', item.checked);
         }
-        tray.setContextMenu(buildMenu(widgetWin, store, appRef));
+        tray.setContextMenu(buildMenu(widgetWin, store, appRef, createSettingsWindow));
       },
     },
     {
@@ -43,18 +43,20 @@ function buildMenu(widgetWin, store, appRef) {
       click: (item) => {
         store.set('openAtLogin', item.checked);
         appRef.setLoginItemSettings({ openAtLogin: item.checked, args: ['--hidden'] });
-        tray.setContextMenu(buildMenu(widgetWin, store, appRef));
+        tray.setContextMenu(buildMenu(widgetWin, store, appRef, createSettingsWindow));
       },
     },
+    { type: 'separator' },
+    { label: 'Settings\u2026', click: () => createSettingsWindow && createSettingsWindow() },
     { type: 'separator' },
     { label: 'Quit', click: () => appRef.exit(0) },
   ]);
 }
 
-function createTray(widgetWin, store, appRef) {
+function createTray(widgetWin, store, appRef, createSettingsWindow) {
   tray = new Tray(getTrayIcon());
   tray.setToolTip('Todo Widget');
-  tray.setContextMenu(buildMenu(widgetWin, store, appRef));
+  tray.setContextMenu(buildMenu(widgetWin, store, appRef, createSettingsWindow));
   tray.on('double-click', () => {
     if (widgetWin && !widgetWin.isDestroyed()) {
       widgetWin.isVisible() ? widgetWin.focus() : widgetWin.show();

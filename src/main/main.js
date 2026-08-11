@@ -5,19 +5,38 @@ const { registerHandlers } = require('./ipc-handlers');
 const { createTray } = require('./tray');
 
 let widgetWin = null;
+let settingsWin = null;
 let positionSaveTimer = null;
 let midnightTimer = null;
 
 function checkMidnightReset() {
   const today = new Date().toISOString().slice(0, 10);
-  if (store.get('lastResetDate') !== today) {
-    const tasks = store.get('tasks').map(t => ({ ...t, done: false }));
-    store.set('tasks', tasks);
-    store.set('lastResetDate', today);
-    if (widgetWin && !widgetWin.isDestroyed()) {
-      widgetWin.webContents.send('tasks:reset', tasks);
-    }
+  if (store.get('lastResetDate') === today) return;
+
+  const mode = store.get('carryOverMode');
+  let tasks = store.get('tasks');
+
+  if (mode === 'clear') {
+    tasks = [];
+  } else {
+    // carry: keep only unfinished tasks (completed ones are cleared away)
+    tasks = tasks.filter(t => !t.done);
   }
+
+  store.set('tasks', tasks);
+  store.set('lastResetDate', today);
+  if (widgetWin && !widgetWin.isDestroyed()) {
+    widgetWin.webContents.send('tasks:reset', tasks);
+  }
+}
+
+function applyAcrylic(win) {
+  if (!store.get('acrylic')) return;
+  try {
+    if (typeof win.setBackgroundMaterial === 'function') {
+      win.setBackgroundMaterial('acrylic');
+    }
+  } catch (_) { /* unsupported OS build — ignore, rgba bg still applies */ }
 }
 
 function createWidgetWindow() {
@@ -33,10 +52,12 @@ function createWidgetWindow() {
     width: savedSize.width,
     height: savedSize.height,
     minWidth: 280,
-    minHeight: 100,
+    minHeight: 120,
     frame: false,
     transparent: true,
-    hasShadow: false,
+    backgroundColor: '#00000000',
+    backgroundMaterial: store.get('acrylic') ? 'acrylic' : 'none',
+    hasShadow: true,
     skipTaskbar: true,
     alwaysOnTop: true,
     resizable: true,
@@ -50,8 +71,7 @@ function createWidgetWindow() {
   });
 
   widgetWin.loadFile(path.join(__dirname, '../renderer/widget/widget.html'));
-
-  // Apply correct always-on-top level from stored preference
+  applyAcrylic(widgetWin);
   widgetWin.setAlwaysOnTop(true, store.get('alwaysOnTop') ? 'floating' : 'normal');
 
   widgetWin.on('moved', () => {
@@ -75,24 +95,85 @@ function createWidgetWindow() {
   });
 
   widgetWin.on('focus', () => widgetWin.setSkipTaskbar(true));
-  // Hide instead of destroy when the close button is clicked
+  // Replay the entrance animation each time the widget is shown from the tray
+  widgetWin.on('show', () => {
+    if (widgetWin && !widgetWin.isDestroyed()) {
+      widgetWin.webContents.send('widget:shown');
+    }
+  });
   widgetWin.on('close', (e) => { e.preventDefault(); widgetWin.hide(); });
-  // Safety net: prevent OS-level minimization
   widgetWin.on('minimize', () => widgetWin.restore());
 }
 
+function createSettingsWindow() {
+  if (settingsWin && !settingsWin.isDestroyed()) {
+    settingsWin.focus();
+    return settingsWin;
+  }
+  settingsWin = new BrowserWindow({
+    width: 460,
+    height: 600,
+    frame: true,
+    resizable: false,
+    maximizable: false,
+    skipTaskbar: false,
+    title: 'Todo Widget — Settings',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/settings-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  settingsWin.loadFile(path.join(__dirname, '../renderer/settings/settings.html'));
+  settingsWin.setMenuBarVisibility(false);
+  settingsWin.once('ready-to-show', () => settingsWin.show());
+  settingsWin.on('closed', () => { settingsWin = null; });
+  return settingsWin;
+}
+
+// ── Single-instance lock ─────────────────────────────────────────────────
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+}
+
+app.on('second-instance', () => {
+  if (widgetWin && !widgetWin.isDestroyed()) {
+    widgetWin.show();
+    widgetWin.focus();
+  }
+});
+
+function syncAutoLaunch() {
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({
+    openAtLogin: store.get('openAtLogin'),
+    args: ['--hidden'],
+  });
+}
+
 app.whenReady().then(() => {
+  if (!gotSingleInstanceLock) return;
+
   const startHidden = process.argv.includes('--hidden');
 
-  // Run midnight check immediately, then every 60 seconds
   checkMidnightReset();
   midnightTimer = setInterval(checkMidnightReset, 60_000);
 
   createWidgetWindow();
   if (startHidden) widgetWin.hide();
 
-  registerHandlers(widgetWin);
-  createTray(widgetWin, store, app);
+  registerHandlers({
+    getWidgetWin: () => widgetWin,
+    getSettingsWin: () => settingsWin,
+    createSettingsWindow,
+    applyAcrylicToAll: () => { applyAcrylic(widgetWin); },
+  });
+  createTray(widgetWin, store, app, createSettingsWindow);
+  syncAutoLaunch();
 });
 
 app.on('window-all-closed', (e) => e.preventDefault());
+
+module.exports = { getWidgetWin: () => widgetWin };

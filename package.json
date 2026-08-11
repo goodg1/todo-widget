@@ -9,8 +9,8 @@
     "build:dir": "electron-builder --win --dir"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "GK",
+  "license": "MIT",
   "dependencies": {
     "electron-store": "^11.0.2"
   },
@@ -21,17 +21,27 @@
   "build": {
     "appId": "com.todowidget.app",
     "productName": "Todo Widget",
-    "directories": { "output": "dist" },
-    "files": ["src/**/*"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.ico"
+    ],
     "win": {
       "target": "nsis",
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "artifactName": "${productName} Setup ${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": false,
-      "createStartMenuShortcut": true
-    }
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Todo Widget",
+      "uninstallDisplayName": "Todo Widget ${version}",
+      "deleteAppDataOnUninstall": false
+    },
+    "copyright": "Copyright (c) 2026 GK"
   }
 }

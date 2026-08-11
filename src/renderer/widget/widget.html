@@ -9,19 +9,35 @@
 <body>
   <div class="widget" id="widget">
 
-    <!-- Top bar: drag handle + title + controls -->
     <div class="top-bar" id="dragHandle">
       <span class="drag-dots">⠿</span>
       <span class="widget-title">Today's Focus</span>
+
+      <div class="progress" id="progress" title="Tasks completed">
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <circle class="progress-track" cx="12" cy="12" r="9" />
+          <circle class="progress-arc"   cx="12" cy="12" r="9" id="progressArc" />
+        </svg>
+        <span class="progress-count" id="progressCount"></span>
+      </div>
+
       <div class="top-actions">
+        <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
         <button class="icon-btn" id="btnClose" title="Hide to tray">✕</button>
       </div>
     </div>
 
-    <!-- Task list -->
-    <ol class="task-list" id="taskList">
-      <!-- Populated by widget.js -->
-    </ol>
+    <ol class="task-list" id="taskList"><!-- populated by widget.js --></ol>
+
+    <div class="add-row" id="addRow">
+      <span class="add-plus">＋</span>
+      <input type="text" id="addInput" class="add-input"
+             placeholder="Add a task…" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <div class="celebrate" id="celebrate" aria-hidden="true">
+      <span class="celebrate-text">All done</span>
+    </div>
 
   </div>
   <script src="widget.js"></script>
